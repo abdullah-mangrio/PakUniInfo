@@ -8,6 +8,7 @@ import AdminUniversities from "./pages/AdminUniversities";
 import Compare from "./pages/Compare";
 import Guidance from "./pages/Guidance";
 import Layout from "./Layout";
+import AdminRoute from "./components/AdminRoute";
 
 // These two should already exist in your project:
 import AdminLogin from "./pages/AdminLogin";
@@ -30,7 +31,14 @@ function App() {
           {/* Admin auth + panel */}
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/universities" element={<AdminUniversities />} />
+          <Route
+            path="/admin/universities"
+            element={
+              <AdminRoute>
+                <AdminUniversities />
+              </AdminRoute>
+            }
+          />
 
           {/* 404 catch-all */}
           <Route path="*" element={<NotFound />} />

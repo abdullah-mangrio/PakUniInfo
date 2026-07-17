@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASE_URL from "../config/api";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -20,13 +21,51 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [checkingSession, setCheckingSession] = useState(() =>
+    Boolean(
+      typeof window !== "undefined" && localStorage.getItem("adminToken")
+    )
+  );
 
-  // If token already exists, send to admin panel
+  // Redirect only after the backend confirms the stored token is valid.
   useEffect(() => {
     const token = localStorage.getItem("adminToken");
-    if (token) {
-      navigate("/admin/universities");
-    }
+    if (!token) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    const verifyStoredToken = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+
+        if (!active) return;
+
+        if (res.ok) {
+          navigate("/admin/universities", { replace: true });
+          return;
+        }
+
+        localStorage.removeItem("adminToken");
+        setError("Your admin session is invalid or expired. Please sign in again.");
+      } catch (err) {
+        if (err?.name === "AbortError" || !active) return;
+        console.error("Stored admin session verification failed:", err);
+        localStorage.removeItem("adminToken");
+        setError("Could not verify your admin session. Please sign in again.");
+      } finally {
+        if (active) setCheckingSession(false);
+      }
+    };
+
+    verifyStoredToken();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [navigate]);
 
   const handleSubmit = async (e) => {
@@ -86,6 +125,17 @@ export default function AdminLogin() {
       setSubmitting(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <div style={{ minHeight: "40vh", display: "grid", placeItems: "center" }}>
+        <div style={{ textAlign: "center", color: "#475569" }}>
+          <LoadingSpinner />
+          <p>Verifying admin session...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
