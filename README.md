@@ -343,9 +343,7 @@ PakUniInfo/
 │   ├── .gitignore
 │   ├── public/
 │   │   ├── _redirects
-│   │   ├── pui.png
-│   │   ├── vite.png
-│   │   └── vite.svg
+│   │   └── pui.png
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── ErrorMessage.jsx
