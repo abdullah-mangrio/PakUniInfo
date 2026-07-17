@@ -1,9 +1,76 @@
 import mongoose from "mongoose";
 import University from "../models/University.js";
 
+const SEARCH_QUERY_FIELDS = [
+  "province",
+  "city",
+  "location",
+  "program",
+  "name",
+  "search",
+];
+const SUPPORTED_QUERY_FIELDS = [
+  ...SEARCH_QUERY_FIELDS,
+  "sortBy",
+  "sortOrder",
+  "page",
+  "limit",
+];
+const ALLOWED_SORT_FIELDS = ["name", "ranking", "location", "province", "city"];
+const MAX_SEARCH_LENGTH = 100;
+const MAX_PAGE_SIZE = 100;
+
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parsePositiveInteger = (value, field, defaultValue, maxValue) => {
+  if (value === undefined || value === "") {
+    return { value: defaultValue };
+  }
+
+  if (!/^\d+$/.test(value)) {
+    return { error: `Query parameter "${field}" must be a positive integer.` };
+  }
+
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    return { error: `Query parameter "${field}" must be a positive integer.` };
+  }
+
+  if (maxValue && parsed > maxValue) {
+    return {
+      error: `Query parameter "${field}" must not exceed ${maxValue}.`,
+    };
+  }
+
+  return { value: parsed };
+};
+
 // GET /api/universities  -> get all universities (with optional filters)
 export const getUniversities = async (req, res) => {
   try {
+    const query = {};
+
+    for (const field of SUPPORTED_QUERY_FIELDS) {
+      const value = req.query[field];
+
+      if (value !== undefined && typeof value !== "string") {
+        return res.status(400).json({
+          message: `Query parameter "${field}" must be a single string value.`,
+        });
+      }
+
+      query[field] = value;
+    }
+
+    for (const field of SEARCH_QUERY_FIELDS) {
+      if (query[field] && query[field].length > MAX_SEARCH_LENGTH) {
+        return res.status(400).json({
+          message: `Query parameter "${field}" must be ${MAX_SEARCH_LENGTH} characters or fewer.`,
+        });
+      }
+    }
+
     const {
       province,
       location,
@@ -15,47 +82,79 @@ export const getUniversities = async (req, res) => {
       sortOrder,
       page,
       limit,
-    } = req.query;
+    } = query;
+
+    if (sortBy && !ALLOWED_SORT_FIELDS.includes(sortBy)) {
+      return res.status(400).json({
+        message: `Query parameter "sortBy" must be one of: ${ALLOWED_SORT_FIELDS.join(
+          ", "
+        )}.`,
+      });
+    }
+
+    if (sortOrder && !["asc", "desc"].includes(sortOrder)) {
+      return res.status(400).json({
+        message: 'Query parameter "sortOrder" must be either "asc" or "desc".',
+      });
+    }
+
+    const parsedPage = parsePositiveInteger(page, "page", 1);
+    if (parsedPage.error) {
+      return res.status(400).json({ message: parsedPage.error });
+    }
+
+    const parsedLimit = parsePositiveInteger(
+      limit,
+      "limit",
+      10,
+      MAX_PAGE_SIZE
+    );
+    if (parsedLimit.error) {
+      return res.status(400).json({ message: parsedLimit.error });
+    }
 
     const filter = {};
 
     // province filter (case-insensitive exact match)
     if (province) {
-      filter.province = { $regex: `^${province}$`, $options: "i" };
+      filter.province = {
+        $regex: `^${escapeRegex(province)}$`,
+        $options: "i",
+      };
     }
 
     // ✅ name search (support both "name" and old "search")
     const nameQuery = name || search;
     if (nameQuery) {
-      filter.name = { $regex: nameQuery, $options: "i" };
+      filter.name = { $regex: escapeRegex(nameQuery), $options: "i" };
     }
 
     // ✅ city/location: support both and match either city OR location text
     const cityQuery = city || location;
     if (cityQuery) {
+      const escapedCityQuery = escapeRegex(cityQuery);
       filter.$or = [
-        { city: { $regex: cityQuery, $options: "i" } },
-        { location: { $regex: cityQuery, $options: "i" } },
+        { city: { $regex: escapedCityQuery, $options: "i" } },
+        { location: { $regex: escapedCityQuery, $options: "i" } },
       ];
     }
 
     // program filter (array-friendly, case-insensitive)
     if (program) {
-      filter.programs = { $regex: program, $options: "i" };
+      filter.programs = { $regex: escapeRegex(program), $options: "i" };
     }
 
     // Sorting
-    const allowedSortFields = ["name", "ranking", "location", "province", "city"];
     let sort = { ranking: -1 }; // default
 
-    if (sortBy && allowedSortFields.includes(sortBy)) {
+    if (sortBy) {
       const order = sortOrder === "desc" ? -1 : 1; // default asc
       sort = { [sortBy]: order };
     }
 
     // ⭐ Pagination
-    const pageNumber = Number(page) || 1; // default: page 1
-    const limitNumber = Number(limit) || 10; // default: 10 per page
+    const pageNumber = parsedPage.value;
+    const limitNumber = parsedLimit.value;
     const skip = (pageNumber - 1) * limitNumber;
 
     // Total count (for this filter)
