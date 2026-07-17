@@ -1,6 +1,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { requireAdmin } from "../middleware/authMiddleware.js";
+import { adminLoginLimiter } from "../middleware/rateLimiters.js";
 
 const router = express.Router();
 
@@ -9,7 +10,7 @@ const router = express.Router();
  * Body: { email, password }
  * Returns: { token }
  */
-router.post("/login", (req, res) => {
+router.post("/login", adminLoginLimiter, (req, res) => {
   const { email, password } = req.body || {};
 
   if (!email || !password) {

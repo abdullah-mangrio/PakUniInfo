@@ -5,11 +5,15 @@ import cors from "cors";
 import { connectDB } from "./config.js";
 import universityRoutes from "./routes/universityRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import { universityApiLimiter } from "./middleware/rateLimiters.js";
 
 dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 5000;
+
+// Render forwards requests through one trusted proxy hop.
+app.set("trust proxy", 1);
 
 // ---------- Middleware ----------
 app.use(express.json());
@@ -49,7 +53,7 @@ app.use((req, res, next) => {
 
 // ---------- Routes ----------
 app.use("/api/admin", adminRoutes);
-app.use("/api/universities", universityRoutes);
+app.use("/api/universities", universityApiLimiter, universityRoutes);
 
 // ---------- START SERVER (MOST IMPORTANT) ----------
 app.listen(port, "0.0.0.0", () => {
