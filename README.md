@@ -223,18 +223,25 @@ redeploy so Vite can include it at build time.
 ### Seed data
 
 The repository includes `universitySeed.js` for loading the sample university
-dataset:
+dataset. Run it locally with the explicit destructive-action confirmation flag:
 
 ```bash
-node universitySeed.js
+node universitySeed.js --confirm-seed
+```
+
+Alternatively, set confirmation for a single command:
+
+```bash
+SEED_CONFIRM=true node universitySeed.js
 ```
 
 > **Warning:** The seed script calls `University.deleteMany({})` before inserting
 > the sample data. It deletes every existing document in the `universities`
 > collection of the database selected by `MONGO_URI` (or the local fallback when
 > `MONGO_URI` is unset). Verify the target database and back up important data
-> before running it. Do not run it against production unless a full replacement
-> of that collection is intentional.
+> before running it. Without `--confirm-seed` or `SEED_CONFIRM=true`, the script
+> exits with an error before connecting to MongoDB. It always refuses to run when
+> `NODE_ENV=production`, even when confirmation is present.
 
 ---
 

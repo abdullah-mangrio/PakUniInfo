@@ -1147,7 +1147,31 @@ const universities = [
   },
 ];
 
+const isProduction =
+  process.env.NODE_ENV?.trim().toLowerCase() === "production";
+const isSeedConfirmed =
+  process.argv.includes("--confirm-seed") ||
+  process.env.SEED_CONFIRM?.trim().toLowerCase() === "true";
+
 async function seed() {
+  if (isProduction) {
+    console.error(
+      "❌ Seed refused: universitySeed.js cannot run when NODE_ENV=production."
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  if (!isSeedConfirmed) {
+    console.error(
+      "❌ Seed confirmation required. Re-run with --confirm-seed or SEED_CONFIRM=true."
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  let exitCode = 0;
+
   try {
     console.log("Connecting to MongoDB...");
     await mongoose.connect(MONGO_URI);
@@ -1160,10 +1184,21 @@ async function seed() {
 
     console.log("✅ Seed completed successfully.");
   } catch (err) {
-    console.error("❌ Seed error:", err);
+    const errorType = err?.name || "UnknownError";
+    console.error(`❌ Seed failed (${errorType}).`);
+    exitCode = 1;
   } finally {
-    await mongoose.connection.close();
-    process.exit(0);
+    try {
+      if (mongoose.connection.readyState !== 0) {
+        await mongoose.connection.close();
+      }
+    } catch (err) {
+      const errorType = err?.name || "UnknownError";
+      console.error(`❌ Failed to close the database connection (${errorType}).`);
+      exitCode = 1;
+    }
+
+    process.exitCode = exitCode;
   }
 }
 
