@@ -3,12 +3,19 @@ import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
-import { connectDB } from "./config.js";
+import { connectDB, validateEnvironment } from "./config.js";
 import universityRoutes from "./routes/universityRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { universityApiLimiter } from "./middleware/rateLimiters.js";
 
 dotenv.config();
+
+try {
+  validateEnvironment();
+} catch (error) {
+  console.error(`Startup configuration error:\n${error.message}`);
+  process.exit(1);
+}
 
 const app = express();
 const port = process.env.PORT || 5000;
