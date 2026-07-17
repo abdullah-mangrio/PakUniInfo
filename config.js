@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 
-dotenv.config();
+if (process.env.NODE_ENV !== "test") {
+  dotenv.config();
+}
 
 const JWT_SECRET_MIN_LENGTH = 32;
 const JWT_ALGORITHM = "HS256";
