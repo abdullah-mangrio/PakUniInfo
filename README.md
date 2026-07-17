@@ -186,6 +186,13 @@ Information about admissions, programs, rankings, fees, and deadlines is often s
 | [Vercel](https://vercel.com/) | React frontend |
 | [Render](https://render.com/) | Express backend |
 
+### Frontend API configuration
+
+Set `VITE_API_BASE_URL` in the frontend environment to the backend origin, without
+a trailing `/`. When it is unset, the frontend uses `http://localhost:5000`.
+For staging and production deployments, configure `VITE_API_BASE_URL` in the
+corresponding Vercel environment.
+
 ---
 
 ## Data Model
