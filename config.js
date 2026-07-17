@@ -4,6 +4,26 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const JWT_SECRET_MIN_LENGTH = 32;
+const JWT_ALGORITHM = "HS256";
+const JWT_EXPIRES_IN = "2h";
+const DEFAULT_JWT_ISSUER = "pakuniinfo-api";
+const DEFAULT_JWT_AUDIENCE = "pakuniinfo-admin";
+
+const getJwtIdentityOptions = () => ({
+  issuer: process.env.JWT_ISSUER?.trim() || DEFAULT_JWT_ISSUER,
+  audience: process.env.JWT_AUDIENCE?.trim() || DEFAULT_JWT_AUDIENCE,
+});
+
+export const getJwtSigningOptions = () => ({
+  ...getJwtIdentityOptions(),
+  algorithm: JWT_ALGORITHM,
+  expiresIn: JWT_EXPIRES_IN,
+});
+
+export const getJwtVerificationOptions = () => ({
+  ...getJwtIdentityOptions(),
+  algorithms: [JWT_ALGORITHM],
+});
 
 export const validateEnvironment = () => {
   const requiredVariables = [

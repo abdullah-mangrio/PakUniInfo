@@ -1,5 +1,6 @@
 import express from "express";
 import jwt from "jsonwebtoken";
+import { getJwtSigningOptions } from "../config.js";
 import { requireAdmin } from "../middleware/authMiddleware.js";
 import { adminLoginLimiter } from "../middleware/rateLimiters.js";
 
@@ -31,9 +32,11 @@ router.post("/login", adminLoginLimiter, (req, res) => {
   };
 
   try {
-    const token = jwt.sign(payload, process.env.JWT_SECRET, {
-      expiresIn: "7d", // you can change this
-    });
+    const token = jwt.sign(
+      payload,
+      process.env.JWT_SECRET,
+      getJwtSigningOptions()
+    );
 
     return res.json({ token });
   } catch (err) {

@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { getJwtVerificationOptions } from "../config.js";
 
 export const requireAdmin = (req, res, next) => {
   const authHeader = req.headers.authorization || "";
@@ -13,7 +14,11 @@ export const requireAdmin = (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET,
+      getJwtVerificationOptions()
+    );
 
     // Optional extra safety: check role
     if (!decoded || decoded.role !== "admin") {

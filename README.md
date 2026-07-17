@@ -197,6 +197,8 @@ Configure these values in the root `.env` file:
 | `ADMIN_EMAIL` | Admin login email; replace the example value |
 | `ADMIN_PASSWORD` | Admin login password; use a strong, unique value |
 | `JWT_SECRET` | Long, random secret used to sign and verify admin tokens |
+| `JWT_ISSUER` | Token issuer; defaults to `pakuniinfo-api` when omitted |
+| `JWT_AUDIENCE` | Intended token recipient; defaults to `pakuniinfo-admin` when omitted |
 | `NODE_ENV` | Use `development` locally and `production` when deployed |
 
 Use `npm start` instead of `npm run dev` to run the backend without Nodemon.
@@ -304,6 +306,9 @@ Each university document in MongoDB contains:
 | `GET` | `/api/admin/me` | Return the authenticated admin profile |
 
 `GET /api/admin/me` requires the header `Authorization: Bearer <token>`.
+Admin tokens are signed and verified with HS256, include issuer and audience
+claims, and expire after two hours. Keep the configured issuer and audience
+stable between deployments; changing either value invalidates existing tokens.
 
 ### University Management (Protected)
 
