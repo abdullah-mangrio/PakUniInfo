@@ -16,6 +16,8 @@ import {
 } from "../utils/compare";
 
 const PAGE_SIZE = 10;
+const REQUEST_DEBOUNCE_MS = 300;
+const REQUEST_TIMEOUT_MS = 20000;
 
 // Some example filter options – you can adjust or extend
 const PROVINCES = [
@@ -66,6 +68,7 @@ export default function ExploreUniversities() {
   const [city, setCity] = useState("");
   const [program, setProgram] = useState("");
   const [sort, setSort] = useState("ranking-asc");
+  const [requestVersion, setRequestVersion] = useState(0);
 
   // Responsive breakpoint
   const [isMobile, setIsMobile] = useState(
@@ -111,49 +114,65 @@ export default function ExploreUniversities() {
     return params.toString();
   }, [page, searchName, province, city, program, sort]);
 
-  // ✅ Extracted fetch function so we can reuse for Retry
-  const fetchUniversities = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
+  useEffect(() => {
     const queryString = buildQuery();
-
-    // ✅ Timeout protection (prevents infinite loading)
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s
+    let isCurrentRequest = true;
+    let requestTimeoutId;
 
-    try {
-      const res = await fetch(
-        `${API_BASE_URL}/api/universities?${queryString}`,
-        { signal: controller.signal }
+    const debounceId = setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      requestTimeoutId = setTimeout(
+        () => controller.abort(),
+        REQUEST_TIMEOUT_MS
       );
 
-      if (!res.ok) {
-        throw new Error(`Request failed with status ${res.status}`);
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/api/universities?${queryString}`,
+          { signal: controller.signal }
+        );
+
+        if (!res.ok) {
+          throw new Error(`Request failed with status ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (!isCurrentRequest) return;
+
+        // Backend returns: { currentPage, totalPages, totalResults, results: [] }
+        setUniversities(data.results || []);
+        setTotalPages(data.totalPages || 1);
+      } catch (err) {
+        if (!isCurrentRequest) return;
+
+        console.error("Error fetching universities:", err);
+
+        if (err?.name === "AbortError") {
+          setError("Server is waking up or your network is slow. Please retry.");
+        } else {
+          setError(err?.message || "Failed to fetch universities.");
+        }
+      } finally {
+        clearTimeout(requestTimeoutId);
+        if (isCurrentRequest) setLoading(false);
       }
+    }, REQUEST_DEBOUNCE_MS);
 
-      const data = await res.json();
+    return () => {
+      isCurrentRequest = false;
+      clearTimeout(debounceId);
+      clearTimeout(requestTimeoutId);
+      controller.abort();
+    };
+  }, [buildQuery, requestVersion]);
 
-      // Backend returns: { currentPage, totalPages, totalResults, results: [] }
-      setUniversities(data.results || []);
-      setTotalPages(data.totalPages || 1);
-    } catch (err) {
-      console.error("Error fetching universities:", err);
-
-      if (err?.name === "AbortError") {
-        setError("Server is waking up or your network is slow. Please retry.");
-      } else {
-        setError(err?.message || "Failed to fetch universities.");
-      }
-    } finally {
-      clearTimeout(timeoutId);
-      setLoading(false);
-    }
-  }, [buildQuery]);
-
-  useEffect(() => {
-    fetchUniversities();
-  }, [fetchUniversities]);
+  const handleRetry = () => {
+    setLoading(true);
+    setError("");
+    setRequestVersion((version) => version + 1);
+  };
 
   const handlePrev = () => {
     setPage((p) => Math.max(1, p - 1));
@@ -481,7 +500,7 @@ export default function ExploreUniversities() {
             <ErrorMessage message={error} />
             <div style={{ marginTop: "0.8rem" }}>
               <button
-                onClick={fetchUniversities}
+                onClick={handleRetry}
                 style={{
                   padding: "0.45rem 1rem",
                   borderRadius: "999px",
