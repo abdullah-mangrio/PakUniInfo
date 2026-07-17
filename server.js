@@ -95,10 +95,23 @@ app.use((req, res, next) => {
 app.use("/api/admin", adminRoutes);
 app.use("/api/universities", universityApiLimiter, universityRoutes);
 
-// ---------- START SERVER (MOST IMPORTANT) ----------
-app.listen(port, "0.0.0.0", () => {
-  console.log(`Server is running on port ${port}`);
-});
+// ---------- START SERVER AFTER DATABASE IS READY ----------
+const startServer = async () => {
+  console.log("Connecting to MongoDB...");
 
-// ---------- CONNECT DB (BACKGROUND) ----------
-connectDB();
+  try {
+    await connectDB();
+  } catch (error) {
+    const errorType = error?.name || "UnknownError";
+    console.error(
+      `MongoDB connection failed (${errorType}). Server was not started.`
+    );
+    process.exit(1);
+  }
+
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Server is running on port ${port}`);
+  });
+};
+
+startServer();
