@@ -26,22 +26,48 @@ app.use(
 app.use(express.json());
 
 // CORS
-const allowedOrigins = (process.env.CORS_ORIGIN || "")
+const configuredOrigins = (process.env.CORS_ORIGIN || "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
+const developmentOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+];
+const isProduction = process.env.NODE_ENV === "production";
+const allowedOrigins =
+  configuredOrigins.length > 0 || isProduction
+    ? configuredOrigins
+    : developmentOrigins;
+
+if (isProduction && configuredOrigins.length === 0) {
+  console.warn(
+    "CORS_ORIGIN is not set in production. Browser cross-origin requests will be rejected."
+  );
+}
 
 app.use(
   cors({
     origin: function (origin, callback) {
       if (!origin) return callback(null, true);
-      if (allowedOrigins.length === 0) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error("Not allowed by CORS"));
+
+      console.warn(`CORS rejected request from origin: ${origin}`);
+      const error = new Error("Origin is not allowed by CORS");
+      error.code = "CORS_ORIGIN_REJECTED";
+      return callback(error);
     },
     credentials: true,
   })
 );
+
+app.use((error, _req, res, next) => {
+  if (error.code === "CORS_ORIGIN_REJECTED") {
+    return res.status(403).json({ message: error.message });
+  }
+
+  return next(error);
+});
 
 // ---------- Health FIRST ----------
 app.get("/api/health", (req, res) => {
