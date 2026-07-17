@@ -5,6 +5,7 @@ import ExploreUniversities from "./pages/ExploreUniversities";
 import Layout from "./Layout";
 import AdminRoute from "./components/AdminRoute";
 import LoadingSpinner from "./components/LoadingSpinner";
+import { APP_ROUTE_PATHS } from "./config/routes";
 
 // These two should already exist in your project:
 import AdminLogin from "./pages/AdminLogin";
@@ -17,38 +18,50 @@ const Guidance = lazy(() => import("./pages/Guidance"));
 const About = lazy(() => import("./pages/About"));
 const Shortlist = lazy(() => import("./pages/Shortlist"));
 
+export function AppRoutes() {
+  return (
+    <Layout>
+      <Suspense fallback={<LoadingSpinner />}>
+        <Routes>
+          {/* Public pages */}
+          <Route path={APP_ROUTE_PATHS.home} element={<Home />} />
+          <Route
+            path={APP_ROUTE_PATHS.universities}
+            element={<ExploreUniversities />}
+          />
+          <Route
+            path={APP_ROUTE_PATHS.universityDetails}
+            element={<UniversityDetails />}
+          />
+          <Route path={APP_ROUTE_PATHS.shortlist} element={<Shortlist />} />
+          <Route path={APP_ROUTE_PATHS.compare} element={<Compare />} />
+          <Route path={APP_ROUTE_PATHS.guidance} element={<Guidance />} />
+          <Route path={APP_ROUTE_PATHS.about} element={<About />} />
+
+          {/* Admin auth + panel */}
+          <Route path={APP_ROUTE_PATHS.admin} element={<AdminLogin />} />
+          <Route path={APP_ROUTE_PATHS.adminLogin} element={<AdminLogin />} />
+          <Route
+            path={APP_ROUTE_PATHS.adminUniversities}
+            element={
+              <AdminRoute>
+                <AdminUniversities />
+              </AdminRoute>
+            }
+          />
+
+          {/* 404 catch-all */}
+          <Route path={APP_ROUTE_PATHS.notFound} element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </Layout>
+  );
+}
+
 function App() {
   return (
     <Router>
-      <Layout>
-        <Suspense fallback={<LoadingSpinner />}>
-          <Routes>
-            {/* Public pages */}
-            <Route path="/" element={<Home />} />
-            <Route path="/universities" element={<ExploreUniversities />} />
-            <Route path="/universities/:id" element={<UniversityDetails />} />
-            <Route path="/shortlist" element={<Shortlist />} />
-            <Route path="/compare" element={<Compare />} />
-            <Route path="/guidance" element={<Guidance />} />
-            <Route path="/about" element={<About />} />
-
-            {/* Admin auth + panel */}
-            <Route path="/admin" element={<AdminLogin />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route
-              path="/admin/universities"
-              element={
-                <AdminRoute>
-                  <AdminUniversities />
-                </AdminRoute>
-              }
-            />
-
-            {/* 404 catch-all */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </Layout>
+      <AppRoutes />
     </Router>
   );
 }
