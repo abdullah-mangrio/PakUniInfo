@@ -14,16 +14,12 @@ import {
 
 export default function Shortlist() {
   const navigate = useNavigate();
-  const [shortlist, setShortlist] = useState([]);
-  const [tick, setTick] = useState(0); // to trigger re-render on changes
+  const [shortlist, setShortlist] = useState(() => getShortlist());
+  const [, setTick] = useState(0); // to trigger re-render on changes
 
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth < 768 : false
   );
-
-  useEffect(() => {
-    setShortlist(getShortlist());
-  }, [tick]);
 
   useEffect(() => {
     const handleResize = () => {

@@ -12,17 +12,12 @@ import {
 export default function Compare() {
   const navigate = useNavigate();
 
-  const [compareUnis, setCompareUnis] = useState([]);
-  const [shortlist, setShortlist] = useState([]);
+  const [compareUnis, setCompareUnis] = useState(() => getCompareList());
+  const [shortlist] = useState(() => getShortlist());
 
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth < 768 : false
   );
-
-  useEffect(() => {
-    setCompareUnis(getCompareList());
-    setShortlist(getShortlist());
-  }, []);
 
   useEffect(() => {
     const handleResize = () => {
