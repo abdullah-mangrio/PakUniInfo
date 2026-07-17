@@ -336,36 +336,58 @@ export default function AdminUniversities() {
   };
 
   // ----- EDIT MODAL LOGIC -----
-  const openEditModal = (uni) => {
-    setEditId(uni._id);
-    setEditForm({
-      name: uni.name || "",
-      city: uni.city || "",
-      province: uni.province || "",
-      location: uni.location || "",
-      ranking:
-        typeof uni.ranking === "number" && !Number.isNaN(uni.ranking)
-          ? String(uni.ranking)
-          : "",
-      website: uni.website || "",
-      programs:
-        Array.isArray(uni.programs) && uni.programs.length > 0
-          ? uni.programs.join(", ")
-          : "",
-      description: uni.description || "",
-      tuitionFeeMin: typeof uni.tuitionFeeMin === "number" ? String(uni.tuitionFeeMin) : "",
-      tuitionFeeMax: typeof uni.tuitionFeeMax === "number" ? String(uni.tuitionFeeMax) : "",
-      tuitionFeeCurrency: uni.tuitionFeeCurrency || "PKR",
-      tuitionFeeNote: uni.tuitionFeeNote || "",
-      admissionNotes: uni.admissionNotes || "",
-      admissionCyclesRaw: formatAdmissionCycles(uni.admissionCycles),
-      logoUrl: uni.logoUrl || "",
-      heroImageUrl: uni.heroImageUrl || "",
-      galleryImages:
-        Array.isArray(uni.galleryImages) && uni.galleryImages.length > 0
-          ? uni.galleryImages.join(", ")
-          : "",
-    });
+  const openEditModal = async (uni) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/universities/${uni._id}`);
+      if (!res.ok) {
+        throw new Error(`Request failed with status ${res.status}`);
+      }
+
+      const fullUniversity = await res.json();
+      setEditId(fullUniversity._id);
+      setEditForm({
+        name: fullUniversity.name || "",
+        city: fullUniversity.city || "",
+        province: fullUniversity.province || "",
+        location: fullUniversity.location || "",
+        ranking:
+          typeof fullUniversity.ranking === "number" &&
+          !Number.isNaN(fullUniversity.ranking)
+            ? String(fullUniversity.ranking)
+            : "",
+        website: fullUniversity.website || "",
+        programs:
+          Array.isArray(fullUniversity.programs) &&
+          fullUniversity.programs.length > 0
+            ? fullUniversity.programs.join(", ")
+            : "",
+        description: fullUniversity.description || "",
+        tuitionFeeMin:
+          typeof fullUniversity.tuitionFeeMin === "number"
+            ? String(fullUniversity.tuitionFeeMin)
+            : "",
+        tuitionFeeMax:
+          typeof fullUniversity.tuitionFeeMax === "number"
+            ? String(fullUniversity.tuitionFeeMax)
+            : "",
+        tuitionFeeCurrency: fullUniversity.tuitionFeeCurrency || "PKR",
+        tuitionFeeNote: fullUniversity.tuitionFeeNote || "",
+        admissionNotes: fullUniversity.admissionNotes || "",
+        admissionCyclesRaw: formatAdmissionCycles(
+          fullUniversity.admissionCycles
+        ),
+        logoUrl: fullUniversity.logoUrl || "",
+        heroImageUrl: fullUniversity.heroImageUrl || "",
+        galleryImages:
+          Array.isArray(fullUniversity.galleryImages) &&
+          fullUniversity.galleryImages.length > 0
+            ? fullUniversity.galleryImages.join(", ")
+            : "",
+      });
+    } catch (err) {
+      console.error("Error loading university for editing:", err);
+      alert(err.message || "Failed to load university details.");
+    }
   };
 
   const closeEditModal = () => {

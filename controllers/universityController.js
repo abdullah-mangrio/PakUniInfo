@@ -19,6 +19,18 @@ const SUPPORTED_QUERY_FIELDS = [
 const ALLOWED_SORT_FIELDS = ["name", "ranking", "location", "province", "city"];
 const MAX_SEARCH_LENGTH = 100;
 const MAX_PAGE_SIZE = 100;
+const UNIVERSITY_LIST_PROJECTION = {
+  name: 1,
+  location: 1,
+  city: 1,
+  province: 1,
+  ranking: 1,
+  programs: 1,
+  website: 1,
+  tuitionFeeMin: 1,
+  tuitionFeeMax: 1,
+  tuitionFeeCurrency: 1,
+};
 const ALLOWED_UNIVERSITY_FIELDS = [
   "name",
   "location",
@@ -271,9 +283,11 @@ export const getUniversities = async (req, res) => {
 
     // Get paginated results
     const universities = await University.find(filter)
+      .select(UNIVERSITY_LIST_PROJECTION)
       .sort(sort)
       .skip(skip)
-      .limit(limitNumber);
+      .limit(limitNumber)
+      .lean();
 
     return res.json({
       currentPage: pageNumber,
@@ -325,7 +339,7 @@ export const getUniversityById = async (req, res) => {
   }
 
   try {
-    const uni = await University.findById(id);
+    const uni = await University.findById(id).lean();
 
     if (!uni) {
       return res.status(404).json({ message: "University not found" });
