@@ -23,8 +23,9 @@ const MAX_PAGE_SIZE = 100;
 const escapeRegex = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Pagination policy: omitted values use defaults; supplied invalid values return 400.
 const parsePositiveInteger = (value, field, defaultValue, maxValue) => {
-  if (value === undefined || value === "") {
+  if (value === undefined) {
     return { value: defaultValue };
   }
 
