@@ -122,38 +122,22 @@ Information about admissions, programs, rankings, fees, and deadlines is often s
 ## Architecture
 
 ```
-                         ┌─────────────────────────────────────────┐
-                         │             Client (Browser)            │
-                         │                                         │
-                         │  ┌──────────────────────────────────┐   │
-                         │  │   React + Vite  (Vercel)         │   │
-                         │  │                                  │   │
-                         │  │  /explore   /universities/:id    │   │
-                         │  │  /shortlist /compare  /admin     │   │
-                         │  └──────────────┬───────────────────┘   │
-                         │                 │ REST (JSON)           │
-                         └─────────────────┼───────────────────────┘
-                                           │
-                                                                            ▼
-                         ┌─────────────────────────────────────────┐
-                         │        Node.js + Express  (Render)      │
-                         │                                         │
-                         │   ┌──────────┐   ┌────────────────────┐ │
-                         │   │  Routes  │   │   Auth Middleware  │ │
-                         │   │ /api/uni │   │   JWT Validation   │ │
-                         │   └────┬─────┘   └────────────────────┘ │
-                         │        │                                │
-                         │   ┌────▼──────────────┐                 │
-                         │   │   Controllers     │                 │
-                         │   │  Business Logic   │                 │
-                         │   └────┬──────────────┘                 │
-                         └────────┼────────────────────────────────┘
-                                  │  Mongoose ODM
-                                                            ▼
-                         ┌─────────────────────────────────────────┐
-                         │            MongoDB Atlas                │
-                         │        (Cloud-hosted Database)          │
-                         └─────────────────────────────────────────┘
+Browser
+  │
+  ▼
+React + Vite frontend (Vercel)
+  ├── Public discovery, details, guidance, shortlist, and comparison pages
+  ├── Admin login and university management pages
+  │
+  │ REST/JSON
+  ▼
+Node.js + Express API (Render)
+  ├── /api/admin        → login and JWT-protected admin profile
+  ├── /api/universities → public reads and JWT-protected writes
+  │
+  │ Mongoose ODM
+  ▼
+MongoDB Atlas
 ```
 
 ---
@@ -186,12 +170,69 @@ Information about admissions, programs, rankings, fees, and deadlines is often s
 | [Vercel](https://vercel.com/) | React frontend |
 | [Render](https://render.com/) | Express backend |
 
-### Frontend API configuration
+## Local Development
 
-Set `VITE_API_BASE_URL` in the frontend environment to the backend origin, without
-a trailing `/`. When it is unset, the frontend uses `http://localhost:5000`.
-For staging and production deployments, configure `VITE_API_BASE_URL` in the
-corresponding Vercel environment.
+### Prerequisites
+
+- Node.js and npm
+- MongoDB running locally, or access to a MongoDB deployment
+
+### Backend
+
+From the repository root:
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Configure these values in the root `.env` file:
+
+| Variable | Local value or purpose |
+|---|---|
+| `PORT` | Backend port; the example uses `5000` |
+| `MONGO_URI` | MongoDB connection string; the example targets a local `pakuniinfo` database |
+| `CORS_ORIGIN` | Allowed frontend origin; use `http://localhost:5173` for the default Vite server |
+| `ADMIN_EMAIL` | Admin login email; replace the example value |
+| `ADMIN_PASSWORD` | Admin login password; use a strong, unique value |
+| `JWT_SECRET` | Long, random secret used to sign and verify admin tokens |
+| `NODE_ENV` | Use `development` locally and `production` when deployed |
+
+Use `npm start` instead of `npm run dev` to run the backend without Nodemon.
+
+### Frontend
+
+In a second terminal:
+
+```bash
+cd client
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+`VITE_API_BASE_URL` sets the backend origin used by the frontend. The local
+example uses `http://localhost:5000`. For staging and production, set it to the
+corresponding deployed backend origin without a trailing `/`. On Vercel, add the
+variable to the appropriate Development, Preview, or Production environment and
+redeploy so Vite can include it at build time.
+
+### Seed data
+
+The repository includes `universitySeed.js` for loading the sample university
+dataset:
+
+```bash
+node universitySeed.js
+```
+
+> **Warning:** The seed script calls `University.deleteMany({})` before inserting
+> the sample data. It deletes every existing document in the `universities`
+> collection of the database selected by `MONGO_URI` (or the local fallback when
+> `MONGO_URI` is unset). Verify the target database and back up important data
+> before running it. Do not run it against production unless a full replacement
+> of that collection is intentional.
 
 ---
 
@@ -255,13 +296,21 @@ Each university document in MongoDB contains:
 | `page` | `number` | Page number (default: `1`) |
 | `limit` | `number` | Results per page (default: `10`) |
 
-### Admin Endpoints (Protected)
-
-> All admin routes require the header: `Authorization: Bearer <token>`
+### Admin Authentication
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/auth/login` | Admin login — returns JWT |
+| `POST` | `/api/admin/login` | Validate admin credentials and return a JWT |
+| `GET` | `/api/admin/me` | Return the authenticated admin profile |
+
+`GET /api/admin/me` requires the header `Authorization: Bearer <token>`.
+
+### University Management (Protected)
+
+All write routes require the header `Authorization: Bearer <token>`.
+
+| Method | Endpoint | Description |
+|---|---|---|
 | `POST` | `/api/universities` | Create a new university |
 | `PUT` | `/api/universities/:id` | Update an existing university |
 | `DELETE` | `/api/universities/:id` | Delete a university |
@@ -272,42 +321,73 @@ Each university document in MongoDB contains:
 
 ```
 PakUniInfo/
-│
+├── .gitattributes
+├── .gitignore
+├── .env.example
+├── LICENSE
+├── README.md
 ├── client/
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── public/
+│   │   ├── _redirects
+│   │   ├── pui.png
+│   │   ├── vite.png
+│   │   └── vite.svg
 │   ├── src/
-│   │   ├── pages/
-│   │   │   ├── Explore.jsx
-│   │   │   ├── UniversityDetail.jsx
-│   │   │   ├── Compare.jsx
-│   │   │   ├── Shortlist.jsx
-│   │   │   ├── AdminLogin.jsx
-│   │   │   └── AdminPanel.jsx
 │   │   ├── components/
+│   │   │   ├── ErrorMessage.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── LoadingSpinner.jsx
+│   │   │   └── Navbar.jsx
 │   │   ├── config/
 │   │   │   └── api.js
-│   │   └── utils/
-│   │       ├── shortlist.js
-│   │       └── compare.js
-│   ├── public/
-│   └── package.json
-│
+│   │   ├── pages/
+│   │   │   ├── About.jsx
+│   │   │   ├── AdminLogin.jsx
+│   │   │   ├── AdminUniversities.jsx
+│   │   │   ├── Compare.jsx
+│   │   │   ├── ExploreUniversities.jsx
+│   │   │   ├── Guidance.jsx
+│   │   │   ├── Home.jsx
+│   │   │   ├── NotFound.jsx
+│   │   │   ├── Shortlist.jsx
+│   │   │   └── UniversityDetails.jsx
+│   │   ├── utils/
+│   │   │   ├── compare.js
+│   │   │   └── shortlist.js
+│   │   ├── App.jsx
+│   │   ├── Layout.jsx
+│   │   └── main.jsx
+│   ├── README.md
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── vercel.json
+│   └── vite.config.js
 ├── controllers/
-│   ├── universityController.js
-│   └── authController.js
-│
-├── routes/
-│   ├── universityRoutes.js
-│   └── authRoutes.js
-│
-├── models/
-│   └── University.js
-│
+│   └── universityController.js
+├── docs/
+│   └── screenshots/
+│       ├── pui-admin.png
+│       ├── pui-compare.png
+│       ├── pui-explore.png
+│       ├── pui-landing.png
+│       ├── pui-logo.png
+│       └── pui-shortlist.png
 ├── middleware/
 │   └── authMiddleware.js
-│
+├── models/
+│   └── University.js
+├── routes/
+│   ├── adminRoutes.js
+│   └── universityRoutes.js
 ├── config.js
+├── package-lock.json
+├── package.json
 ├── server.js
-└── package.json
+└── universitySeed.js
 ```
 
 ---
