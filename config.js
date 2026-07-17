@@ -46,3 +46,9 @@ export const connectDB = async () => {
   await mongoose.connect(process.env.MONGO_URI);
   console.log("MongoDB connected successfully!");
 };
+
+export const disconnectDB = async () => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+};
