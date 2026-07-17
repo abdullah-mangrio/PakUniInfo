@@ -139,6 +139,11 @@ const universitySchema = new mongoose.Schema({
   ],
 }, { timestamps: true });
 
+// Support the public default/guidance ranking sort and alphabetical admin list.
+// MongoDB can scan each ascending index in reverse for descending sorts.
+universitySchema.index({ ranking: 1 }, { name: "university_ranking_asc" });
+universitySchema.index({ name: 1 }, { name: "university_name_asc" });
+
 // Model
 const University = mongoose.model("University", universitySchema);
 export default University;
