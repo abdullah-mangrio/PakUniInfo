@@ -384,19 +384,20 @@ export default function AdminUniversities() {
     if (!editForm.name.trim()) return alert("Name is required");
     if (!editForm.location.trim()) return alert("Location is required");
 
+    // Edit contract: null explicitly clears an optional scalar field.
     const payload = {
       name: editForm.name.trim(),
-      city: editForm.city.trim() || undefined,
-      province: editForm.province.trim() || undefined,
-      location: editForm.location.trim() || undefined,
-      website: editForm.website.trim() || undefined,
-      description: editForm.description.trim() || undefined,
+      city: editForm.city.trim() || null,
+      province: editForm.province.trim() || null,
+      location: editForm.location.trim(),
+      website: editForm.website.trim() || null,
+      description: editForm.description.trim() || null,
     };
 
     if (editForm.ranking.trim()) {
       const num = Number(editForm.ranking.trim());
       if (!Number.isNaN(num)) payload.ranking = num;
-    }
+    } else payload.ranking = null;
 
     if (editForm.programs.trim()) {
       payload.programs = editForm.programs
@@ -408,30 +409,30 @@ export default function AdminUniversities() {
     if (editForm.tuitionFeeMin.trim()) {
       const num = Number(editForm.tuitionFeeMin.trim());
       if (!Number.isNaN(num)) payload.tuitionFeeMin = num;
-    } else payload.tuitionFeeMin = undefined;
+    } else payload.tuitionFeeMin = null;
 
     if (editForm.tuitionFeeMax.trim()) {
       const num = Number(editForm.tuitionFeeMax.trim());
       if (!Number.isNaN(num)) payload.tuitionFeeMax = num;
-    } else payload.tuitionFeeMax = undefined;
+    } else payload.tuitionFeeMax = null;
 
     if (editForm.tuitionFeeCurrency.trim()) payload.tuitionFeeCurrency = editForm.tuitionFeeCurrency.trim();
-    else payload.tuitionFeeCurrency = undefined;
+    else payload.tuitionFeeCurrency = null;
 
     if (editForm.tuitionFeeNote.trim()) payload.tuitionFeeNote = editForm.tuitionFeeNote.trim();
-    else payload.tuitionFeeNote = undefined;
+    else payload.tuitionFeeNote = null;
 
     if (editForm.admissionNotes.trim()) payload.admissionNotes = editForm.admissionNotes.trim();
-    else payload.admissionNotes = undefined;
+    else payload.admissionNotes = null;
 
     const cycles = parseAdmissionCycles(editForm.admissionCyclesRaw);
     payload.admissionCycles = cycles ? cycles : [];
 
     if (editForm.logoUrl.trim()) payload.logoUrl = editForm.logoUrl.trim();
-    else payload.logoUrl = undefined;
+    else payload.logoUrl = null;
 
     if (editForm.heroImageUrl.trim()) payload.heroImageUrl = editForm.heroImageUrl.trim();
-    else payload.heroImageUrl = undefined;
+    else payload.heroImageUrl = null;
 
     if (editForm.galleryImages.trim()) {
       payload.galleryImages = editForm.galleryImages
