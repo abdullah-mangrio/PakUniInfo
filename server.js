@@ -2,6 +2,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import helmet from "helmet";
 import { connectDB } from "./config.js";
 import universityRoutes from "./routes/universityRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -16,6 +17,12 @@ const port = process.env.PORT || 5000;
 app.set("trust proxy", 1);
 
 // ---------- Middleware ----------
+// Defer CSP until the frontend's external resource requirements are defined.
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 app.use(express.json());
 
 // CORS
