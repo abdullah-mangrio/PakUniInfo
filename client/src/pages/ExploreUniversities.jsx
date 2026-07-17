@@ -65,7 +65,7 @@ export default function ExploreUniversities() {
   const [province, setProvince] = useState("");
   const [city, setCity] = useState("");
   const [program, setProgram] = useState("");
-  const [sort, setSort] = useState("ranking-desc");
+  const [sort, setSort] = useState("ranking-asc");
 
   // Responsive breakpoint
   const [isMobile, setIsMobile] = useState(
@@ -168,7 +168,7 @@ export default function ExploreUniversities() {
     setProvince("");
     setCity("");
     setProgram("");
-    setSort("ranking-desc");
+    setSort("ranking-asc");
     setPage(1);
   };
 
@@ -421,8 +421,8 @@ export default function ExploreUniversities() {
               }
               style={pillSelectStyle}
             >
-              <option value="ranking-desc">Ranking: High → Low</option>
-              <option value="ranking-asc">Ranking: Low → High</option>
+              <option value="ranking-asc">Ranking: Best first (#1)</option>
+              <option value="ranking-desc">Ranking: Higher numbers first</option>
               <option value="name-asc">Name: A → Z</option>
               <option value="name-desc">Name: Z → A</option>
             </select>

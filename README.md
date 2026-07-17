@@ -292,7 +292,7 @@ Each university document in MongoDB contains:
 | `program` | `string` | Filter by offered program |
 | `name` | `string` | Search by name (case-insensitive) |
 | `sortBy` | `string` | Field to sort by (e.g. `ranking`) |
-| `sortOrder` | `asc` / `desc` | Sort direction |
+| `sortOrder` | `asc` / `desc` | Sort direction; use `asc` with `ranking` to put rank #1 first |
 | `page` | `number` | Page number (default: `1`) |
 | `limit` | `number` | Results per page (default: `10`) |
 

@@ -266,7 +266,7 @@ export const getUniversities = async (req, res) => {
     }
 
     // Sorting
-    let sort = { ranking: -1 }; // default
+    let sort = { ranking: 1 }; // lower rank numbers are better; #1 comes first
 
     if (sortBy) {
       const order = sortOrder === "desc" ? -1 : 1; // default asc
