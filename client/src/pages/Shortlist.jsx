@@ -1,21 +1,20 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  getShortlist,
   removeFromShortlist,
   clearShortlist,
+  useShortlist,
 } from "../utils/shortlist";
 import {
   addToCompare,
   removeFromCompare,
-  isInCompareList,
-  getCompareList,
+  useCompareList,
 } from "../utils/compare";
 
 export default function Shortlist() {
   const navigate = useNavigate();
-  const [shortlist, setShortlist] = useState(() => getShortlist());
-  const [, setTick] = useState(0); // to trigger re-render on changes
+  const shortlist = useShortlist();
+  const compareList = useCompareList();
 
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth < 768 : false
@@ -29,41 +28,31 @@ export default function Shortlist() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const refreshShortlist = () => {
-    setShortlist(getShortlist());
-    setTick((t) => t + 1);
-  };
-
   const handleRemove = (id, e) => {
     e.stopPropagation();
     removeFromShortlist(id);
-    refreshShortlist();
   };
 
   const handleClearAll = () => {
     if (shortlist.length === 0) return;
     if (!window.confirm("Remove all universities from your shortlist?")) return;
     clearShortlist();
-    refreshShortlist();
   };
 
   const handleToggleCompare = (uni, e) => {
     e.stopPropagation();
 
-    if (isInCompareList(uni._id)) {
+    if (compareList.some((item) => item._id === uni._id)) {
       removeFromCompare(uni._id);
-      setTick((t) => t + 1);
       return;
     }
 
-    const current = getCompareList();
-    if (current.length >= 3) {
+    if (compareList.length >= 3) {
       alert("You can compare up to 3 universities at a time.");
       return;
     }
 
     addToCompare(uni);
-    setTick((t) => t + 1);
   };
 
   const outerCardStyle = {
@@ -234,7 +223,9 @@ export default function Shortlist() {
           }}
         >
           {shortlist.map((uni) => {
-            const inCompare = isInCompareList(uni._id);
+            const inCompare = compareList.some(
+              (item) => item._id === uni._id
+            );
 
             return (
               <article

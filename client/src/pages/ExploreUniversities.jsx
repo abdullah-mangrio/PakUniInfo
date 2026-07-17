@@ -6,13 +6,12 @@ import ErrorMessage from "../components/ErrorMessage";
 import {
   addToShortlist,
   removeFromShortlist,
-  isInShortlist,
+  useShortlist,
 } from "../utils/shortlist";
 import {
   addToCompare,
   removeFromCompare,
-  isInCompareList,
-  getCompareList,
+  useCompareList,
 } from "../utils/compare";
 
 const PAGE_SIZE = 10;
@@ -84,9 +83,8 @@ export default function ExploreUniversities() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // re-render when shortlist / compare changes
-  const [shortlistTick, setShortlistTick] = useState(0);
-  const [compareTick, setCompareTick] = useState(0);
+  const shortlist = useShortlist();
+  const compareList = useCompareList();
 
   // Build query string based on filters
   const buildQuery = useCallback(() => {
@@ -200,7 +198,7 @@ export default function ExploreUniversities() {
   const handleToggleShortlist = (university, event) => {
     event.stopPropagation();
 
-    if (isInShortlist(university._id)) {
+    if (shortlist.some((item) => item._id === university._id)) {
       removeFromShortlist(university._id);
     } else {
       addToShortlist({
@@ -214,27 +212,22 @@ export default function ExploreUniversities() {
         website: university.website,
       });
     }
-
-    setShortlistTick((v) => v + 1); // trigger re-render
   };
 
   const handleToggleCompare = (university, event) => {
     event.stopPropagation();
 
-    if (isInCompareList(university._id)) {
+    if (compareList.some((item) => item._id === university._id)) {
       removeFromCompare(university._id);
-      setCompareTick((v) => v + 1);
       return;
     }
 
-    const current = getCompareList();
-    if (current.length >= 3) {
+    if (compareList.length >= 3) {
       alert("You can compare up to 3 universities at a time.");
       return;
     }
 
     addToCompare(university);
-    setCompareTick((v) => v + 1);
   };
 
   // ---------- STYLES ----------
@@ -534,8 +527,12 @@ export default function ExploreUniversities() {
             }}
           >
             {universities.map((uni) => {
-              const savedShortlist = isInShortlist(uni._id);
-              const inCompare = isInCompareList(uni._id);
+              const savedShortlist = shortlist.some(
+                (item) => item._id === uni._id
+              );
+              const inCompare = compareList.some(
+                (item) => item._id === uni._id
+              );
 
               return (
                 <article
@@ -725,10 +722,6 @@ export default function ExploreUniversities() {
         )}
       </div>
 
-      {/* ticks exist to force rerender if needed */}
-      <div style={{ display: "none" }}>
-        {shortlistTick}-{compareTick}
-      </div>
     </div>
   );
 }

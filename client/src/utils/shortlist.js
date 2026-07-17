@@ -1,54 +1,35 @@
-const STORAGE_KEY = "pakuniinfo_shortlist";
+import { createLocalStorageListStore } from "./createLocalStorageListStore";
 
-function readShortlist() {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed;
-  } catch {
-    return [];
-  }
-}
-
-function writeShortlist(list) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // ignore
-  }
-}
+const shortlistStore = createLocalStorageListStore("pakuniinfo_shortlist");
 
 export function getShortlist() {
-  return readShortlist();
+  return shortlistStore.getList();
 }
 
 export function isInShortlist(id) {
-  const list = readShortlist();
+  const list = shortlistStore.getList();
   return list.some((u) => u._id === id);
 }
 
 export function addToShortlist(university) {
-  const list = readShortlist();
+  const list = shortlistStore.getList();
   if (!university || !university._id) return list;
 
   const exists = list.some((u) => u._id === university._id);
   if (exists) return list;
 
   const updated = [...list, university];
-  writeShortlist(updated);
-  return updated;
+  return shortlistStore.setList(updated);
 }
 
 export function removeFromShortlist(id) {
-  const list = readShortlist();
+  const list = shortlistStore.getList();
   const updated = list.filter((u) => u._id !== id);
-  writeShortlist(updated);
-  return updated;
+  return shortlistStore.setList(updated);
 }
 
 export function clearShortlist() {
-  writeShortlist([]);
+  return shortlistStore.setList([]);
 }
+
+export const useShortlist = shortlistStore.useList;

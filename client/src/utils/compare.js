@@ -1,39 +1,18 @@
-// client/src/utils/compare.js
+import { createLocalStorageListStore } from "./createLocalStorageListStore";
 
-const STORAGE_KEY = "pakuniinfo_compare";
-
-function readCompare() {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed;
-  } catch {
-    return [];
-  }
-}
-
-function writeCompare(list) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // ignore
-  }
-}
+const compareStore = createLocalStorageListStore("pakuniinfo_compare");
 
 export function getCompareList() {
-  return readCompare();
+  return compareStore.getList();
 }
 
 export function isInCompareList(id) {
-  const list = readCompare();
+  const list = compareStore.getList();
   return list.some((u) => u._id === id);
 }
 
 export function addToCompare(university) {
-  const list = readCompare();
+  const list = compareStore.getList();
   if (!university || !university._id) return list;
 
   const exists = list.some((u) => u._id === university._id);
@@ -54,18 +33,17 @@ export function addToCompare(university) {
   };
 
   const updated = [...limited, safeUni];
-  writeCompare(updated);
-  return updated;
+  return compareStore.setList(updated);
 }
 
 export function removeFromCompare(id) {
-  const list = readCompare();
+  const list = compareStore.getList();
   const updated = list.filter((u) => u._id !== id);
-  writeCompare(updated);
-  return updated;
+  return compareStore.setList(updated);
 }
 
 export function clearCompare() {
-  writeCompare([]);
-  return [];
+  return compareStore.setList([]);
 }
+
+export const useCompareList = compareStore.useList;

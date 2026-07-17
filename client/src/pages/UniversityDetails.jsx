@@ -6,7 +6,7 @@ import API_BASE_URL from "../config/api";
 import {
   addToShortlist,
   removeFromShortlist,
-  isInShortlist,
+  useShortlist,
 } from "../utils/shortlist";
 
 function buildFullLocation({ location, city, province }) {
@@ -30,8 +30,10 @@ export default function UniversityDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [requestVersion, setRequestVersion] = useState(0);
-
-  const [saved, setSaved] = useState(false);
+  const shortlist = useShortlist();
+  const saved = university
+    ? shortlist.some((item) => item._id === university._id)
+    : false;
 
   // simple mobile breakpoint
   const [isMobile, setIsMobile] = useState(
@@ -64,7 +66,6 @@ export default function UniversityDetails() {
       if (!isCurrentRequest()) return;
 
       setUniversity(data);
-      setSaved(isInShortlist(data._id));
     } catch (err) {
       if (err?.name === "AbortError" || !isCurrentRequest()) return;
 
@@ -108,7 +109,6 @@ export default function UniversityDetails() {
     if (!university) return;
     if (saved) {
       removeFromShortlist(university._id);
-      setSaved(false);
     } else {
       addToShortlist({
         _id: university._id,
@@ -121,7 +121,6 @@ export default function UniversityDetails() {
         programs: university.programs,
         website: university.website,
       });
-      setSaved(true);
     }
   };
 

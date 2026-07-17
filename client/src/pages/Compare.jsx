@@ -1,19 +1,18 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getShortlist } from "../utils/shortlist";
+import { useShortlist } from "../utils/shortlist";
 import {
-  getCompareList,
   addToCompare,
   removeFromCompare,
   clearCompare,
-  isInCompareList,
+  useCompareList,
 } from "../utils/compare";
 
 export default function Compare() {
   const navigate = useNavigate();
 
-  const [compareUnis, setCompareUnis] = useState(() => getCompareList());
-  const [shortlist] = useState(() => getShortlist());
+  const compareUnis = useCompareList();
+  const shortlist = useShortlist();
 
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth < 768 : false
@@ -28,8 +27,7 @@ export default function Compare() {
   }, []);
 
   const handleRemoveFromCompare = (id) => {
-    const updated = removeFromCompare(id);
-    setCompareUnis(updated);
+    removeFromCompare(id);
   };
 
   const handleClearCompare = () => {
@@ -38,7 +36,6 @@ export default function Compare() {
     );
     if (!confirmClear) return;
     clearCompare();
-    setCompareUnis([]);
   };
 
   const handleLoadFromShortlist = () => {
@@ -46,13 +43,11 @@ export default function Compare() {
     const slice = shortlist.slice(0, 3);
     clearCompare();
     slice.forEach((uni) => addToCompare(uni));
-    setCompareUnis(getCompareList());
   };
 
   const handleToggleCompareFromShortlist = (uni) => {
-    if (isInCompareList(uni._id)) {
-      const updated = removeFromCompare(uni._id);
-      setCompareUnis(updated);
+    if (compareUnis.some((item) => item._id === uni._id)) {
+      removeFromCompare(uni._id);
       return;
     }
     if (compareUnis.length >= 3) {
@@ -60,7 +55,6 @@ export default function Compare() {
       return;
     }
     addToCompare(uni);
-    setCompareUnis(getCompareList());
   };
 
   const goToExplore = () => navigate("/universities");
@@ -727,7 +721,9 @@ export default function Compare() {
             }}
           >
             {shortlist.map((uni) => {
-              const inCompare = isInCompareList(uni._id);
+              const inCompare = compareUnis.some(
+                (item) => item._id === uni._id
+              );
               return (
                 <div
                   key={uni._id}
