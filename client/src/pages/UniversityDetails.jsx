@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import LoadingSpinner from "../components/LoadingSpinner";
 import ErrorMessage from "../components/ErrorMessage";
@@ -29,6 +29,7 @@ export default function UniversityDetails() {
   const [university, setUniversity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [requestVersion, setRequestVersion] = useState(0);
 
   const [saved, setSaved] = useState(false);
 
@@ -45,34 +46,55 @@ export default function UniversityDetails() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // fetch university
-  const fetchUniversity = async () => {
+  const fetchUniversity = useCallback(async (signal, isCurrentRequest) => {
     if (!id) return;
+
     try {
       setLoading(true);
       setError("");
-      const res = await fetch(`${API_BASE_URL}/api/universities/${id}`);
+      const res = await fetch(`${API_BASE_URL}/api/universities/${id}`, {
+        signal,
+      });
+
       if (!res.ok) {
         throw new Error(`Request failed with status ${res.status}`);
       }
+
       const data = await res.json();
+      if (!isCurrentRequest()) return;
+
       setUniversity(data);
       setSaved(isInShortlist(data._id));
     } catch (err) {
+      if (err?.name === "AbortError" || !isCurrentRequest()) return;
+
       console.error("Error loading university:", err);
       setError(
         err.message ||
           "We couldn’t load this university right now. Please try again in a moment."
       );
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
-    fetchUniversity();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+    const controller = new AbortController();
+    let isCurrentRequest = true;
+
+    fetchUniversity(controller.signal, () => isCurrentRequest);
+
+    return () => {
+      isCurrentRequest = false;
+      controller.abort();
+    };
+  }, [fetchUniversity, requestVersion]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError("");
+    setRequestVersion((version) => version + 1);
+  };
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -132,7 +154,7 @@ export default function UniversityDetails() {
       >
         <ErrorMessage message={error} />
         <button
-          onClick={fetchUniversity}
+          onClick={handleRetry}
           style={{
             padding: "0.55rem 1.4rem",
             borderRadius: "999px",
